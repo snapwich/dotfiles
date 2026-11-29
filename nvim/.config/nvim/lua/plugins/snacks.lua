@@ -177,6 +177,12 @@ return {
               ["<PageDown>"] = { "preview_scroll_down", mode = { "n", "i" } },
             },
           },
+          list = {
+            wo = { wrap = true, linebreak = true },
+          },
+          preview = {
+            wo = { wrap = true, linebreak = true, breakindent = true },
+          },
         },
         sources = {
           explorer = {
