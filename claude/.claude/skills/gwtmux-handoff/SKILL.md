@@ -1,7 +1,7 @@
 ---
 name: gwtmux-handoff
 description: Write a handoff document, then open a new gwtmux worktree/branch in a new tmux window and start a clauded session there that picks up the handoff.
-argument-hint: "[branch name] What will the next session be used for?"
+argument-hint: "[branch name] [model] [effort] What will the next session be used for?"
 disable-model-invocation: true
 ---
 
@@ -41,10 +41,33 @@ Make sure that the branch does not exist yet:
 `git show-ref --verify --quiet refs/heads/<branch>` must fail. If it exists,
 ask me what to do.
 
+## 3. Pick the model and effort
+
+If the arguments name a model or an effort level, use it. The words can be
+in any form, for example `model: sonnet`, `sonnet`, `use opus`,
+`effort: high`, `max effort` or `opus xhigh`. Remove them from the focus of
+the next session.
+
+Ask with one `AskUserQuestion` call for the values that the arguments do not
+give. Put the dirty-tree question below in the same call, if there is one.
+
+- "Which model for the new session?" with the options `Default` (no
+  `--model` flag, so `claude` uses the saved default), `Opus`, `Fable` and
+  `Sonnet`. If I select `Other`, use my text as the model name.
+- "Which effort for the new session?" with the options `Default` (no
+  `--effort` flag), `High`, `Xhigh` and `Max`. If I select `Other`, use my
+  text as the level. The valid levels are `low`, `medium`, `high`, `xhigh`
+  and `max`.
+
+The model flag is `--model <alias>`, with the alias in lowercase (`opus`,
+`fable`, `sonnet`, `haiku`) or the full model ID that I gave. The effort flag
+is `--effort <level>`, with the level in lowercase. For `Default`, the flag
+is empty.
+
 If the tree is dirty, ask with `AskUserQuestion`: "Move the uncommitted changes
 to the new worktree?" with the options `Leave them here` and `Move them`.
 
-## 3. Write the handoff
+## 4. Write the handoff
 
 Read `~/.claude/skills/handoff/SKILL.md` and follow its instructions, with
 these changes:
@@ -56,7 +79,7 @@ these changes:
 - If I selected `Move them`, add a section **Uncommitted changes** that tells
   what the changes are.
 
-## 4. Open the worktree and start the session
+## 5. Open the worktree and start the session
 
 1. If I selected `Move them`, run
    `git stash push -u -m "gwtmux-handoff <branch>"`.
@@ -65,11 +88,11 @@ these changes:
    ```sh
    # convention layout
    cd <main repo root> && source ~/.local/share/gwtmux/gwtmux.sh && \
-     gwtmux -by -c "clauded -n <branch> 'Read the handoff file <handoff path> and continue the work it describes.'" <branch>
+     gwtmux -by -c "clauded -n <branch> <model flag> <effort flag> 'Read the handoff file <handoff path> and continue the work it describes.'" <branch>
 
    # flat repo: a bare branch name is an error, so give a new path; the branch is its basename
    cd <main repo root> && source ~/.local/share/gwtmux/gwtmux.sh && \
-     gwtmux -by -c "clauded -n <branch> 'Read the handoff file <handoff path> and continue the work it describes.'" ../<branch>
+     gwtmux -by -c "clauded -n <branch> <model flag> <effort flag> 'Read the handoff file <handoff path> and continue the work it describes.'" ../<branch>
    ```
 
    - `-b` opens the window in the background, so the focus stays here and
@@ -77,6 +100,8 @@ these changes:
    - `-y` creates the branch with no prompt. The Bash tool has no terminal.
    - `-c` types the `clauded` command into the shell of the new window. The
      session is interactive. Do not use `-p`.
+   - `<model flag>` and `<effort flag>` are the flags from step 3. Remove a
+     flag that is empty.
    - The prompt must not contain a `'` or a `"`.
 
    If the output has "Window '<name>' already exists", gwtmux did not run the
@@ -87,7 +112,7 @@ these changes:
 4. If you stashed in step 1, run `git -C <worktree path> stash pop`. If the pop
    fails, do not try to fix it. Tell me that the changes are in the stash.
 
-## 5. Report
+## 6. Report
 
-Show the branch, the worktree path, the tmux window name, the handoff file
-path, and the result of the stash if you moved changes.
+Show the branch, the model, the effort, the worktree path, the tmux window
+name, the handoff file path, and the result of the stash if you moved changes.
