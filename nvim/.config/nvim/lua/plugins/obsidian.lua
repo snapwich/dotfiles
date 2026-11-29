@@ -616,6 +616,7 @@ return {
         video = { notes_subdir = "sources", note_id_func = title_id },
         talk = { notes_subdir = "sources", note_id_func = title_id },
         reference = { notes_subdir = "references" },
+        tweet = { notes_subdir = "references" },
       },
     },
     checkbox = {
