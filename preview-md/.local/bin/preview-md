@@ -133,6 +133,14 @@ function simpleMarkdown(src) {
     return `\x00INLINE${inlineCode.length - 1}\x00`;
   });
 
+  // Raw <img> tags — the one HTML tag allowed through. Rebuild each with
+  // only safe attributes so event handlers etc. can't sneak in.
+  const images = [];
+  html = html.replace(/<img\b([^>]*)>/gi, (_, attrs) => {
+    images.push(safeImg(attrs));
+    return `\x00IMG${images.length - 1}\x00`;
+  });
+
   // Escape HTML tags in remaining text so they display as literal text
   html = html.replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -184,8 +192,26 @@ function simpleMarkdown(src) {
   // Restore code blocks and inline code
   html = html.replace(/\x00CODEBLOCK(\d+)\x00/g, (_, i) => codeBlocks[i]);
   html = html.replace(/\x00INLINE(\d+)\x00/g, (_, i) => inlineCode[i]);
+  html = html.replace(/\x00IMG(\d+)\x00/g, (_, i) => images[i]);
 
   return html;
+}
+
+const IMG_ATTRS = new Set(["src", "alt", "title", "width", "height"]);
+
+// Rebuild an <img> from its attribute string, keeping only IMG_ATTRS.
+// Wrapped in a link so clicking opens the full-size image.
+function safeImg(attrs) {
+  const kept = {};
+  for (const m of attrs.matchAll(/([a-z-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi)) {
+    const name = m[1].toLowerCase();
+    if (IMG_ATTRS.has(name)) kept[name] = m[2] ?? m[3] ?? m[4];
+  }
+  if (!kept.src || /^\s*javascript:/i.test(kept.src)) return "";
+  const out = Object.entries(kept)
+    .map(([k, v]) => `${k}="${escapeHtml(v)}"`)
+    .join(" ");
+  return `<a href="${escapeHtml(kept.src)}" target="_blank"><img ${out}></a>`;
 }
 
 function escapeHtml(s) {
