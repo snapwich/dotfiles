@@ -1,0 +1,25 @@
+#!/bin/sh
+# htop "s"/"l" hook: jump to the tmux pane that owns the selected PID.
+# Falls back to the real strace/lsof if the PID isn't under any tmux pane.
+# htop runs `strace -p PID`; the htop alias in ~/.zprofile puts this
+# directory first on its PATH so this script runs instead.
+pid=; prev=
+for a in "$@"; do [ "$prev" = -p ] && pid=$a; prev=$a; done
+
+if [ -n "$TMUX" ] && [ -n "$pid" ]; then
+  panes=$(tmux list-panes -a -F '#{pane_pid} #{pane_id}')
+  p=$pid
+  while [ -n "$p" ] && [ "$p" -gt 1 ]; do
+    pane=$(printf '%s\n' "$panes" | awk -v p="$p" '$1==p{print $2; exit}')
+    if [ -n "$pane" ]; then
+      tmux select-window -t "$pane" \; select-pane -t "$pane"
+      tmux switch-client -t "$pane" 2>/dev/null   # needed if pane is in another session
+      [ -n "$TMUX_PANE" ] && tmux send-keys -t "$TMUX_PANE" Escape   # close htop's trace screen
+      exit 0
+    fi
+    p=$(ps -o ppid= -p "$p" | tr -d ' ')
+  done
+fi
+
+PATH=$(printf '%s' "$PATH" | tr ':' '\n' | grep -vx "$(dirname "$0")" | paste -sd: -)
+exec "$(basename "$0")" "$@"

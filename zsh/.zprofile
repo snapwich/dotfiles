@@ -24,6 +24,9 @@ alias claudeh="claude --model haiku"
 
 alias fixcursor="tput cnorm"
 
+# htop: "s" on a process jumps to the tmux pane running it (see the script)
+alias htop='PATH=$XDG_CONFIG_HOME/tmux/htop-hooks:$PATH htop'
+
 # prevent ctrl-d logout
 setopt ignore_eof
 
