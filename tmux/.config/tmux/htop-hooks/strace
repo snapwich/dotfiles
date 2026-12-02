@@ -22,4 +22,13 @@ if [ -n "$TMUX" ] && [ -n "$pid" ]; then
 fi
 
 PATH=$(printf '%s' "$PATH" | tr ':' '\n' | grep -vx "$(dirname "$0")" | paste -sd: -)
-exec "$(basename "$0")" "$@"
+cmd=$(basename "$0")
+command -v "$cmd" >/dev/null 2>&1 && exec "$cmd" "$@"
+
+if [ -z "$TMUX" ]; then
+  echo "htop-hooks: htop is not running inside tmux, so there is no pane to jump to."
+else
+  echo "htop-hooks: PID ${pid:-?} is not under a tmux pane, so there is no pane to jump to."
+fi
+echo "($cmd is not installed, so a trace is not available. Press Escape to go back.)"
+exit 1
