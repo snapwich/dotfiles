@@ -2,7 +2,7 @@
 ZPROFILE_LOADED=1
 
 export XDG_CONFIG_HOME="$HOME/.config"
-export PATH="$PATH:$HOME/.local/bin"
+export PATH="$HOME/.local/bin:$PATH"
 
 export N_PREFIX="$HOME/n"
 export PATH="$PATH:$HOME/n/bin"
