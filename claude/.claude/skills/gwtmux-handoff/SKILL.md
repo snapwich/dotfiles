@@ -1,7 +1,7 @@
 ---
 name: gwtmux-handoff
 description: Write a handoff document, then open a new gwtmux worktree/branch in a new tmux window and start a clauded session there that picks up the handoff.
-argument-hint: "[branch name] [model] [effort] What will the next session be used for?"
+argument-hint: "[branch name] [model] [effort] [priority] What will the next session be used for?"
 disable-model-invocation: true
 ---
 
@@ -64,6 +64,18 @@ The model flag is `--model <alias>`, with the alias in lowercase (`opus`,
 is `--effort <level>`, with the level in lowercase. For `Default`, the flag
 is empty.
 
+## 3a. Pick the tmux priority
+
+The priority is the `@priority` window option that I set with prefix + `<` →
+Priority. The levels are `high`, `medium`, `low` and `pr`. If the arguments
+give a priority, use it, and remove the words from the focus of the next
+session. The word `priority` must be next to the level, for example
+`priority: high`, `high priority`, `priority pr` or `pr priority`, because
+`high` alone is an effort level. `no priority` or `priority: none` means do
+not set a priority. Else use `low`. Do not ask.
+
+## 3b. Dirty tree
+
 If the tree is dirty, ask with `AskUserQuestion`: "Move the uncommitted changes
 to the new worktree?" with the options `Leave them here` and `Move them`.
 
@@ -109,10 +121,21 @@ these changes:
 
 3. Find the worktree path: in `git worktree list --porcelain`, the `worktree`
    line of the entry whose `branch` is `refs/heads/<branch>`.
-4. If you stashed in step 1, run `git -C <worktree path> stash pop`. If the pop
+4. Unless the priority is none, set it on the new window and sort the tabs,
+   in one Bash command:
+
+   ```sh
+   p="$(cd '<worktree path>' && pwd -P)" && \
+     w="$(tmux list-windows -a -F '#{window_id} #{@gwtmux_path}' | awk -v p="$p" '$2 == p { print $1; exit }')" && \
+     [ -n "$w" ] && tmux set-window-option -t "$w" @priority <priority> && \
+     ~/.config/tmux/priority-sort.sh "$w"
+   ```
+
+   If no window has the worktree path, tell me, and go on.
+5. If you stashed in step 1, run `git -C <worktree path> stash pop`. If the pop
    fails, do not try to fix it. Tell me that the changes are in the stash.
 
 ## 6. Report
 
-Show the branch, the model, the effort, the worktree path, the tmux window
-name, the handoff file path, and the result of the stash if you moved changes.
+Show the branch, the model, the effort, the priority, the worktree path, the
+tmux window name, the handoff file path, and the result of the stash if you moved changes.
