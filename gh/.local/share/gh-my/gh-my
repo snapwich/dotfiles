@@ -116,7 +116,10 @@ fragment fails on CheckSuite {
 # Checks are counted per check suite, filtered by conclusion, so a PR with
 # hundreds of checks still takes one request. A workflow that runs again on
 # the same commit (for example after a label change) makes a new suite; only
-# the newest suite of each workflow and event counts, as on GitHub.
+# the newest suite of each workflow and event counts, as on GitHub. Runs that
+# are started by hand or by a timer (workflow_dispatch, repository_dispatch,
+# schedule) can be on the head commit too, but the PR page does not show them,
+# so they are left out.
 # cur is the normalized PR state; it is compared with $prev (the cur of the
 # last poll) to find the events that ring the bell. moved is true when the
 # head is a different commit.
@@ -140,7 +143,9 @@ $prev[0] as $p
 | .data.viewer.login as $me
 | .data.repository.pullRequest as $r
 | $r.head.nodes[0].commit as $h
-| [$h.checkSuites.nodes[] | .key = (.workflowRun // null | if . then "\(.workflow.name)/\(.event)" else null end)] as $all
+| [$h.checkSuites.nodes[]
+    | select(.workflowRun.event // "" | IN("workflow_dispatch", "repository_dispatch", "schedule") | not)
+    | .key = (.workflowRun // null | if . then "\(.workflow.name)/\(.event)" else null end)] as $all
 | [$all[] | . as $s | select($s.key == null or all($all[]; .key != $s.key or .createdAt <= $s.createdAt))] as $suites
 | ($h.status.contexts // []) as $ctx
 | {
