@@ -188,6 +188,7 @@ return {
           explorer = {
             hidden = true,
             ignored = true,
+            win = { list = { wo = { wrap = false } } },
             layout = {
               layout = {
                 width = 40,
